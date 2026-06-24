@@ -1,0 +1,25 @@
+{
+  "cookies": [
+    {
+      "name": "__session_drive",
+      "value": "eyJjb21Vc2VySWQiOiJlZDgxZDQ2MS1iZjA0LTRjNDktOTM1YS05NmVjNmUyNDhkOTAiLCJhZG1pblVzZXJJZCI6ImVkODFkNDYxLWJmMDQtNGM0OS05MzVhLTk2ZWM2ZTI0OGQ5MCIsImNvbXBhbnlJZCI6IjM5NWUwMzU5LTg5YTEtNDZkNC1hN2U1LTNjMGVlNDBiNTY3ZiIsImlzQXV0aGVudGljYXRlZCI6dHJ1ZX0%3D.rdf5KHz%2BKA5lyckc6jEbqrc0Ecg%2F%2BspsLYB9Fo0vbKg",
+      "domain": "localhost",
+      "path": "/",
+      "expires": 1758335303.970464,
+      "httpOnly": true,
+      "secure": false,
+      "sameSite": "Lax"
+    }
+  ],
+  "origins": [
+    {
+      "origin": "http://localhost:3000",
+      "localStorage": [
+        {
+          "name": "drive-companyId",
+          "value": "395e0359-89a1-46d4-a7e5-3c0ee40b567f"
+        }
+      ]
+    }
+  ]
+}

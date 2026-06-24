@@ -1,0 +1,24 @@
+{
+  "printWidth": 90,
+  "tabWidth": 2,
+  "bracketSpacing": true,
+  "useTabs": false,
+  "semi": true,
+  "singleQuote": true,
+  "jsxBracketSameLine": false,
+  "trailingComma": "es5",
+  "proseWrap": "preserve",
+  "endOfLine": "lf",
+  "arrowParens": "avoid",
+  "plugins": ["@trivago/prettier-plugin-sort-imports"],
+  "importOrder": [
+    "^react$",
+    "<THIRD_PARTY_MODULES>",
+    "^(adapters|components|constants|featureFlags|images|i18n|services|styles|types|translations|utils)(.*)$",
+    "^(features)(.*)$",
+    "__mocks__",
+    "^[./]"
+  ],
+  "importOrderSeparation": true,
+  "importOrderSortSpecifiers": true
+}

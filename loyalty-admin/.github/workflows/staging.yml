@@ -1,0 +1,106 @@
+name: Deploy to Dev Sandbox via SSH
+
+on:
+  push:
+    branches:
+      - staging
+
+jobs:
+  deploy:
+    name: Remote Deploy to Sandbox Server
+    runs-on: ubuntu-latest
+    env:
+      GIT_BRANCH: staging
+
+    steps:
+      - name: Checkout code
+        uses: actions/checkout@v3
+
+      - name: Setup SSH key
+        run: |
+          mkdir -p ~/.ssh
+          echo ${{ secrets.SSH_PRIVATE_KEY }} > ~/.ssh/id_rsa
+          echo -l ~/.ssh/id_rsa
+          chmod 600 ~/.ssh/id_rsa
+          echo "Remote server: ${{ secrets.REMOTE_SERVER }}"
+          ssh-keyscan -H ${{ secrets.REMOTE_SERVER }} >> ~/.ssh/known_hosts
+
+      - name: Deploy over SSH
+        run: |
+          ssh -i ~/.ssh/id_rsa \
+            -o StrictHostKeyChecking=no \
+            -o UserKnownHostsFile=/dev/null \
+            root@${{ secrets.REMOTE_SERVER }} bash -s <<EOF
+            set -e
+            export PM2_APP_NAME="${{ vars.PM2_APP_NAME }}"
+            export GIT_BRANCH="staging"
+            export REMOTE_PATH="${{ vars.REMOTE_PATH }}"
+            export GIT_USERNAME="${{ secrets.GIT_USERNAME }}"
+            export GIT_PASSWORD="${{ secrets.GIT_PASSWORD }}"
+
+            echo "✅ SSH connected successfully"
+            echo "📁 Working in: \$REMOTE_PATH"
+            cd "\$REMOTE_PATH" || { echo "❌ Failed to navigate to \$REMOTE_PATH"; exit 1; }
+
+            if [ ! -d ".git" ]; then
+              echo "📁 No Git repo found. Cloning..."
+              git clone -b "\$GIT_BRANCH" https://\$GIT_USERNAME:\$GIT_PASSWORD@github.com/${{ github.repository }}.git "\$REMOTE_PATH" || { echo "❌ Git clone failed"; exit 1; }
+              cd "\$REMOTE_PATH"
+            else
+              echo "📥 Stashing local changes..."
+              git stash
+              echo "📥 Pulling latest changes from \$GIT_BRANCH..."
+              git pull https://\$GIT_USERNAME:\$GIT_PASSWORD@github.com/${{ github.repository }}.git "\$GIT_BRANCH" || { echo "❌ Git pull failed"; exit 1; }
+            fi
+            
+            # Make deployment script executable and run it
+            echo "� Running deployment script..."
+            ./deploy.sh || { echo "❌ Deployment script failed"; exit 1; }
+          EOF
+
+      - name: Wait for Deployment
+        run: sleep 15
+
+      - name: Check if page is live
+        id: check_status
+        run: |
+          URL="https://${{ vars.SB_DOMAIN }}"
+          HTTP_STATUS=$(curl -L -o /dev/null -s -w "%{http_code}" "$URL")
+
+          if [ "$HTTP_STATUS" -eq 200 ]; then
+            echo "✅ Page loaded successfully with status code $HTTP_STATUS."
+            echo "success" > status.txt
+            echo "Page is live at $URL" > message.txt
+          else
+            echo "❌ Page failed to load. HTTP Status code: $HTTP_STATUS"
+            echo "failure" > status.txt
+            echo "Deployment failed: $URL returned $HTTP_STATUS" > message.txt
+            exit 1
+          fi
+      - name: Set deployment result as environment variable
+        run: |
+          echo "STATUS=$(cat status.txt)" >> $GITHUB_ENV
+          echo "MESSAGE=$(cat message.txt)" >> $GITHUB_ENV
+
+      - name: Send Success Result to Discord
+        if: ${{ env.STATUS == 'success' }}
+        uses: tsickert/discord-webhook@v6.0.0
+        with:
+          webhook-url: ${{ secrets.DISCORD_WEBHOOK_URL }}
+          username: 'GitHub Action'
+          content: |
+            `Project: ${{ vars.SB_DOMAIN }}`
+            ```Deployment Result: ✅ SUCCESS
+            Message: ${{ env.MESSAGE }}```
+
+      - name: Send Failure to Discord
+        if: ${{ failure() }}
+        uses: tsickert/discord-webhook@v6.0.0
+        with:
+          webhook-url: ${{ secrets.DISCORD_WEBHOOK_URL }}
+          username: 'GitHub Action'
+          content: |
+            `Project: ${{ vars.SB_DOMAIN }}`
+            ```Deployment Result: ❌ FAILED
+            Message: ${{ env.MESSAGE }}```
+            [View Logs](https://github.com/${{ github.repository }}/actions/runs/${{ github.run_id }})

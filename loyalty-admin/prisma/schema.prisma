@@ -1,0 +1,1510 @@
+generator client {
+  provider = "prisma-client-js"
+}
+
+generator json {
+  provider  = "prisma-json-types-generator"
+  namespace = "PrismaJson"
+}
+
+datasource db {
+  provider = "postgresql"
+  url      = env("DATABASE_URL")
+}
+
+model Company {
+  id              String           @id @default(dbgenerated("uuid_generate_v4()")) @db.Uuid
+  name            String
+  logo            String?
+  createdAt       DateTime         @default(now()) @map("created_at") @db.Timestamptz(6)
+  updatedAt       DateTime?        @updatedAt @map("updated_at") @db.Timestamptz(6)
+  walletUnitLabel String           @default("Points") @map("wallet_unit_label") @db.VarChar(10)
+  configNoti      Json?            @map("config_noti")
+  configTier      Json?            @map("config_tier")
+  configReferral  Json?            @map("config_referral")
+  Cart            Cart[]
+  companyUsers    CompanyUser[]
+  DynamicContent  DynamicContent[]
+
+  @@map("company")
+}
+
+model Project {
+  id                       String             @id @default(dbgenerated("uuid_generate_v4()")) @db.Uuid
+  name                     String
+  code                     String?
+  /// [ProjectConfigType]
+  config                   Json?
+  createdAt                DateTime           @default(now()) @map("created_at") @db.Timestamptz(6)
+  updatedAt                DateTime?          @updatedAt @map("updated_at") @db.Timestamptz(6)
+  companyId                String?            @map("company_id") @db.Uuid
+  activities               Activity[]
+  campaigns                Campaign[]
+  registerFromCompanyUsers CompanyUser[]
+  brands                   ProjectBrands[]
+  dsrs                     ProjectDsrs[]
+  promoters                ProjectPromoters[]
+  retailers                ProjectRetailers[]
+  skus                     ProjectSkus[]
+  fraudcase                Fraudcase[]
+  fraudcase_history        FraudCaseHistory[]
+  AvailabilitySlot         AvailabilitySlot[]
+  DynamicContent           DynamicContent[]
+
+  @@map("project")
+}
+
+model AppUser {
+  id           String        @id @default(dbgenerated("uuid_generate_v4()")) @db.Uuid
+  name         String?       @db.VarChar(255)
+  email        String?       @unique @db.VarChar(255)
+  phone        String?       @unique @db.VarChar(255)
+  createdAt    DateTime      @default(now()) @map("created_at") @db.Timestamptz(6)
+  updatedAt    DateTime?     @updatedAt @map("updated_at") @db.Timestamptz(6)
+  deletedAt    DateTime?     @map("deleted_at") @db.Timestamptz(6)
+  companyUsers CompanyUser[]
+
+  @@map("app_user")
+}
+
+model CompanyUser {
+  id                        String             @id @default(dbgenerated("uuid_generate_v4()")) @db.Uuid
+  userId                    String             @map("user_id") @db.Uuid
+  companyId                 String             @default(dbgenerated("(current_setting('app.current_company_id'::text))::uuid")) @map("company_id") @db.Uuid
+  name                      String             @db.VarChar(255)
+  email                     String?
+  phone                     String?
+  dob                       DateTime?          @db.Timestamptz(6)
+  password                  String?
+  imageUrl                  String?            @map("image_url") @db.VarChar(500)
+  role                      UserRole           @default(CONSUMER) @map("role")
+  roleId                    String?            @map("role_id") @db.Uuid
+  profileInfo               Json?              @map("profile_info")
+  dsrId                     String?            @map("dsr_id") @db.Uuid
+  staffCode                 String?            @map("staff_code") @db.VarChar(255)
+  referralCode              String?            @unique @default(dbgenerated("get_random_string(7)")) @map("referral_code") @db.VarChar(255)
+  /// [RegisterSource]
+  registerSource            Json?              @map("register_source")
+  tierId                    String?            @map("tier_id") @db.Uuid
+  totalSpent                Decimal            @default(0) @map("total_spent")
+  totalUnitsBalance         Int                @default(0) @map("total_units_balance")
+  totalUnitsEarnedLifetime  Int                @default(0) @map("total_units_earned_lifetime")
+  totalUnitsEarnedLastCycle Int                @default(0) @map("total_units_earned_since_last_cycle")
+  lastTierUpgradeDate       DateTime?          @default(now()) @map("last_tier_upgrade_date") @db.Timestamptz(6)
+  isVerified                Boolean            @default(true) @map("is_verified")
+  status                    StatusActive       @default(ACTIVE)
+  createdAt                 DateTime           @default(now()) @map("created_at") @db.Timestamptz(6)
+  updatedAt                 DateTime?          @updatedAt @map("updated_at") @db.Timestamptz(6)
+  deletedAt                 DateTime?          @map("deleted_at") @db.Timestamptz(6)
+  retailerIds               String[]           @map("retailer_ids") @db.Uuid
+  registeredByPromoterId    String?            @db.Uuid
+  totalTokenBalance         Int                @default(0) @map("total_token_balance")
+  configNoti                Json?              @map("config_noti")
+  registeredByRetailerId    String?            @db.Uuid
+  registeredFromProjectId   String?            @db.Uuid
+  extendedFields            Json?              @map("extended_fields")
+  activities                Activity[]
+  allocation                Allocation[]
+  CampaignEntry             CampaignEntry[]
+  Cart                      Cart[]
+  company                   Company            @relation(fields: [companyId], references: [id])
+  registeredByPromoter      Promoter?          @relation(fields: [registeredByPromoterId], references: [id])
+  registeredByRetailer      Retailer?          @relation(fields: [registeredByRetailerId], references: [id])
+  registeredFromProject     Project?           @relation(fields: [registeredFromProjectId], references: [id])
+  Role                      Role?              @relation(fields: [roleId], references: [id])
+  tier                      Tier?              @relation(fields: [tierId], references: [id])
+  appUser                   AppUser            @relation(fields: [userId], references: [id])
+  discountEntries           DiscountEntry[]
+  itemReview                ItemReview[]
+  orders                    Order[]
+  receipts                  Receipt[]
+  TierHistory               TierHistory[]
+  fraudCase                 Fraudcase[]
+  webhookHistory            WebhookHistory[]
+  fraudHistory              FraudCaseHistory[]
+  Permission                Permission[]       @relation("CompanyUserToPermission")
+  scheduleBooking           ScheduleBooking[]
+  availabilitySlot          AvailabilitySlot[]
+
+  @@unique([companyId, userId])
+  @@unique([companyId, phone])
+  @@unique([companyId, email])
+  @@map("company_user")
+}
+
+model Dsr {
+  id           String        @id @default(dbgenerated("uuid_generate_v4()")) @db.Uuid
+  dsrCode      String        @map("dsr_code") @db.VarChar(255)
+  companyId    String?       @default(dbgenerated("(current_setting('app.current_company_id'::text))::uuid")) @map("company_id") @db.Uuid
+  createdAt    DateTime      @default(now()) @map("created_at") @db.Timestamptz(6)
+  updatedAt    DateTime?     @updatedAt @map("updated_at") @db.Timestamptz(6)
+  deletedAt    DateTime?     @map("deleted_at") @db.Timestamptz(6)
+  dsrHistories DsrHistory[]
+  projects     ProjectDsrs[]
+  retailers    Retailer[]
+
+  @@unique([companyId, dsrCode])
+  @@map("dsr")
+}
+
+model Promoter {
+  id                     String             @id @default(dbgenerated("uuid_generate_v4()")) @db.Uuid
+  promoterCode           String             @map("dsr_code") @db.VarChar(255)
+  companyId              String?            @default(dbgenerated("(current_setting('app.current_company_id'::text))::uuid")) @map("company_id") @db.Uuid
+  name                   String             @db.VarChar(255)
+  phone                  String?
+  createdAt              DateTime           @default(now()) @map("created_at") @db.Timestamptz(6)
+  updatedAt              DateTime?          @updatedAt @map("updated_at") @db.Timestamptz(6)
+  deletedAt              DateTime?          @map("deleted_at") @db.Timestamptz(6)
+  registeredCompanyUsers CompanyUser[]
+  projects               ProjectPromoters[]
+
+  @@unique([companyId, promoterCode])
+  @@map("promoter")
+}
+
+model ProjectPromoters {
+  projectId  String    @map("project_id") @db.Uuid
+  promoterId String    @map("promoter_id") @db.Uuid
+  createdAt  DateTime  @default(now()) @map("created_at") @db.Timestamptz(6)
+  updatedAt  DateTime? @updatedAt @map("updated_at") @db.Timestamptz(6)
+  deletedAt  DateTime? @map("deleted_at") @db.Timestamptz(6)
+  project    Project   @relation(fields: [projectId], references: [id])
+  promoter   Promoter  @relation(fields: [promoterId], references: [id])
+
+  @@id([projectId, promoterId])
+  @@map("project_promoters")
+}
+
+model ProjectDsrs {
+  projectId String    @map("project_id") @db.Uuid
+  dsrId     String    @map("dsr_id") @db.Uuid
+  createdAt DateTime  @default(now()) @map("created_at") @db.Timestamptz(6)
+  updatedAt DateTime? @updatedAt @map("updated_at") @db.Timestamptz(6)
+  deletedAt DateTime? @map("deleted_at") @db.Timestamptz(6)
+  dsr       Dsr       @relation(fields: [dsrId], references: [id])
+  project   Project   @relation(fields: [projectId], references: [id])
+
+  @@id([projectId, dsrId])
+  @@map("project_dsrs")
+}
+
+model ProjectRetailers {
+  projectId  String    @map("project_id") @db.Uuid
+  retailerId String    @map("retailer_id") @db.Uuid
+  createdAt  DateTime  @default(now()) @map("created_at") @db.Timestamptz(6)
+  updatedAt  DateTime? @updatedAt @map("updated_at") @db.Timestamptz(6)
+  deletedAt  DateTime? @map("deleted_at") @db.Timestamptz(6)
+  project    Project   @relation(fields: [projectId], references: [id])
+  retailer   Retailer  @relation(fields: [retailerId], references: [id])
+
+  @@id([projectId, retailerId])
+  @@map("project_retailers")
+}
+
+model ProjectBrands {
+  projectId String    @map("project_id") @db.Uuid
+  brandId   String    @map("brand_id") @db.Uuid
+  createdAt DateTime  @default(now()) @map("created_at") @db.Timestamptz(6)
+  updatedAt DateTime? @updatedAt @map("updated_at") @db.Timestamptz(6)
+  deletedAt DateTime? @map("deleted_at") @db.Timestamptz(6)
+  brand     Brand     @relation(fields: [brandId], references: [id])
+  project   Project   @relation(fields: [projectId], references: [id])
+
+  @@id([projectId, brandId])
+  @@map("project_brands")
+}
+
+model ProjectSkus {
+  projectId String    @map("project_id") @db.Uuid
+  skuId     String    @map("sku_id") @db.Uuid
+  createdAt DateTime  @default(now()) @map("created_at") @db.Timestamptz(6)
+  updatedAt DateTime? @updatedAt @map("updated_at") @db.Timestamptz(6)
+  deletedAt DateTime? @map("deleted_at") @db.Timestamptz(6)
+  project   Project   @relation(fields: [projectId], references: [id])
+  sku       Sku       @relation(fields: [skuId], references: [id])
+
+  @@id([projectId, skuId])
+  @@map("project_skus")
+}
+
+model DsrHistory {
+  id        String       @id @default(dbgenerated("uuid_generate_v4()")) @db.Uuid
+  dsrId     String       @map("dsr_id") @db.Uuid
+  comUserId String       @map("com_user_id") @db.Uuid
+  status    StatusActive @default(ACTIVE)
+  companyId String?      @default(dbgenerated("(current_setting('app.current_company_id'::text))::uuid")) @map("company_id") @db.Uuid
+  endedAt   DateTime?    @map("ended_at") @db.Timestamptz(6)
+  createdAt DateTime     @default(now()) @map("created_at") @db.Timestamptz(6)
+  updatedAt DateTime?    @updatedAt @map("updated_at") @db.Timestamptz(6)
+  deletedAt DateTime?    @map("deleted_at") @db.Timestamptz(6)
+  dsr       Dsr          @relation(fields: [dsrId], references: [id])
+
+  @@map("dsr_history")
+}
+
+model Retailer {
+  id                     String             @id @unique @default(dbgenerated("uuid_generate_v4()")) @db.Uuid
+  name                   String             @db.VarChar(255)
+  phone                  String?            @db.VarChar(255)
+  storeCode              String             @map("store_code") @db.VarChar(255)
+  storeType              String?            @map("store_type") @db.VarChar(255)
+  qrcode                 String?            @db.VarChar(255)
+  region                 String?            @db.VarChar(255)
+  address                String?            @db.VarChar(255)
+  city                   String?            @db.VarChar(255)
+  state                  String?            @db.VarChar(255)
+  postcode               String?            @db.VarChar(255)
+  status                 StatusActive       @default(ACTIVE)
+  firstScanAt            DateTime?          @map("first_scan_at") @db.Timestamptz(6)
+  lastActivityAt         DateTime?          @map("last_activity_at") @db.Timestamptz(6)
+  isVerified             Boolean?           @default(true) @map("is_verified")
+  companyId              String?            @default(dbgenerated("(current_setting('app.current_company_id'::text))::uuid")) @map("company_id") @db.Uuid
+  dsrId                  String?            @map("dsr_id") @db.Uuid
+  createdAt              DateTime           @default(now()) @map("created_at") @db.Timestamptz(6)
+  updatedAt              DateTime?          @updatedAt @map("updated_at") @db.Timestamptz(6)
+  deletedAt              DateTime?          @map("deleted_at") @db.Timestamptz(6)
+  channel                String?            @db.VarChar(255)
+  imageUrl               String?            @map("image_url") @db.VarChar(255)
+  campaignId             String?            @map("campaign_id") @db.Uuid
+  extendedData           Json?              @map("extended_data")
+  allocation             Allocation[]
+  campaignEntries        CampaignEntry[]
+  registeredCompanyUsers CompanyUser[]
+  projects               ProjectRetailers[]
+  dsr                    Dsr?               @relation(fields: [dsrId], references: [id])
+
+  @@map("retailer")
+}
+
+model TokenV {
+  id          String       @id @default(dbgenerated("uuid_generate_v4()")) @db.Uuid
+  token       String
+  tokenType   TokenType    @default(PHONE) @map("token_type")
+  tokenAction TokenAction? @map("token_action")
+  decodeKey   String?      @map("decode_key")
+  isUsed      Boolean?     @default(false) @map("is_used")
+  recipient   String?
+  ipAddress   String?      @map("ip_address")
+  expiredAt   DateTime     @map("expired_at") @db.Timestamptz(6)
+  comUserId   String?      @map("com_user_id") @db.Uuid
+  companyId   String?      @default(dbgenerated("(current_setting('app.current_company_id'::text))::uuid")) @map("company_id") @db.Uuid
+  createdAt   DateTime     @default(now()) @map("created_at") @db.Timestamptz(6)
+  updatedAt   DateTime?    @updatedAt @map("updated_at") @db.Timestamptz(6)
+  deletedAt   DateTime?    @map("deleted_at") @db.Timestamptz(6)
+
+  @@unique([token, companyId])
+  @@map("token_v")
+}
+
+model Brand {
+  id              String          @id @default(dbgenerated("uuid_generate_v4()")) @db.Uuid
+  name            String          @db.VarChar(255)
+  description     String
+  imageUrl        String?         @map("image_url") @db.VarChar(500)
+  info            Json?
+  companyId       String?         @default(dbgenerated("(current_setting('app.current_company_id'::text))::uuid")) @map("company_id") @db.Uuid
+  createdAt       DateTime        @default(now()) @map("created_at") @db.Timestamptz(6)
+  updatedAt       DateTime?       @updatedAt @map("updated_at") @db.Timestamptz(6)
+  deletedAt       DateTime?       @map("deleted_at") @db.Timestamptz(6)
+  projects        ProjectBrands[]
+  scancodeEntries ScancodeEntry[]
+  sku             Sku[]
+
+  @@map("brand")
+}
+
+model Sku {
+  id              String          @id @default(dbgenerated("uuid_generate_v4()")) @db.Uuid
+  name            String          @db.VarChar(255)
+  info            Json?
+  description     String?
+  qtyMin          Int?            @map("qty_min")
+  companyId       String?         @default(dbgenerated("(current_setting('app.current_company_id'::text))::uuid")) @map("company_id") @db.Uuid
+  brandId         String?         @map("brand_id") @db.Uuid
+  createdAt       DateTime        @default(now()) @map("created_at") @db.Timestamptz(6)
+  updatedAt       DateTime?       @updatedAt @map("updated_at") @db.Timestamptz(6)
+  deletedAt       DateTime?       @map("deleted_at") @db.Timestamptz(6)
+  imageUrl        String?         @map("image_url") @db.VarChar(500)
+  minPrice        Decimal?        @map("min_price")
+  maxPrice        Decimal?        @map("max_price")
+  maxQty          Int?            @map("max_qty")
+  projects        ProjectSkus[]
+  receiptItems    ReceiptItem[]
+  scancodeEntries ScancodeEntry[]
+  brand           Brand?          @relation(fields: [brandId], references: [id])
+
+  @@map("sku")
+}
+
+model Campaign {
+  id                String              @id @default(dbgenerated("uuid_generate_v4()")) @db.Uuid
+  type              CampaignType        @map("type")
+  name              String?             @db.VarChar(255)
+  description       String?
+  imageUrl          String?             @map("image_url") @db.VarChar(255)
+  isActive          Boolean?            @default(true) @map("is_active")
+  startAt           DateTime?           @map("start_at") @db.Timestamptz(6)
+  endAt             DateTime?           @map("end_at") @db.Timestamptz(6)
+  companyId         String?             @default(dbgenerated("(current_setting('app.current_company_id'::text))::uuid")) @map("company_id") @db.Uuid
+  rewardId          String?             @map("reward_id") @db.Uuid
+  /// [CampaignConfigType]
+  config            Json?
+  rewardDecision    RewardDecision?     @default(MANUAL) @map("reward_decision")
+  skuIds            String[]            @map("sku_ids") @db.Uuid
+  createdAt         DateTime            @default(now()) @map("created_at") @db.Timestamptz(6)
+  updatedAt         DateTime?           @updatedAt @map("updated_at") @db.Timestamptz(6)
+  deletedAt         DateTime?           @map("deleted_at") @db.Timestamptz(6)
+  rewardOptionIds   String[]            @map("reward_option_ids") @db.Uuid
+  configTableHeader Json?               @map("config_table_header")
+  retialerIds       String[]            @map("retailer_ids") @db.Uuid
+  projectId         String?             @map("project_id") @db.Uuid
+  rejectDecision    RejectDecision?     @default(RELEASE) @map("reject_decision")
+  cOptionType       CampaignOptionType? @map("coption_type")
+  activities        Activity[]
+  project           Project?            @relation(fields: [projectId], references: [id])
+  campaignEntries   CampaignEntry[]
+  ScancodeEntries   ScancodeEntry[]
+  AvailabilitySlot  AvailabilitySlot[]
+
+  @@map("campaign")
+}
+
+model CampaignEntry {
+  id                 String          @id @default(dbgenerated("uuid_generate_v4()")) @db.Uuid
+  campaignId         String          @map("campaign_id") @db.Uuid
+  type               CampaignType    @map("type")
+  campaignInput      Json?           @map("campaign_input")
+  status             Statuses        @default(PENDING)
+  statusReward       StatusReward?   @map("status_reward")
+  totalReceiptAmount Decimal?        @default(0) @map("total_receipt_amount")
+  comUserId          String          @map("com_user_id") @db.Uuid
+  companyId          String?         @default(dbgenerated("(current_setting('app.current_company_id'::text))::uuid")) @map("company_id") @db.Uuid
+  retailerId         String?         @map("retailer_id") @db.Uuid
+  createdAt          DateTime        @default(now()) @map("created_at") @db.Timestamptz(6)
+  updatedAt          DateTime?       @updatedAt @map("updated_at") @db.Timestamptz(6)
+  deletedAt          DateTime?       @map("deleted_at") @db.Timestamptz(6)
+  selectedRewardIds  String[]        @map("selected_reward_ids") @db.Uuid
+  isActive           Boolean?        @default(true) @map("is_active")
+  remark             String[]        @db.VarChar(500)
+  reason             String?
+  rewardInstanceIds  String[]        @map("reward_instance_ids") @db.Uuid
+  totalSkuQty        Int?            @default(0) @map("total_sku_qty")
+  approvedAt         DateTime?       @map("approved_at") @db.Timestamptz(6)
+  validatorId        String?         @map("validator_id") @db.Uuid
+  campaign           Campaign        @relation(fields: [campaignId], references: [id])
+  companyUser        CompanyUser     @relation(fields: [comUserId], references: [id])
+  retailer           Retailer?       @relation(fields: [retailerId], references: [id])
+  receipts           Receipt[]
+  walletHistories    WalletHistory[]
+
+  @@map("campaign_entry")
+}
+
+model ReferralEntry {
+  id                         String    @id @default(dbgenerated("uuid_generate_v4()")) @db.Uuid
+  referralCode               String    @map("referral_code")
+  transactionId              String?   @map("transaction_id") @db.Uuid
+  refereeId                  String    @map("referee_id") @db.Uuid
+  referrerId                 String?   @map("com_user_id") @db.Uuid
+  /// [ReferralEntryLog]
+  logs                       Json[]
+  companyId                  String?   @default(dbgenerated("(current_setting('app.current_company_id'::text))::uuid")) @map("company_id") @db.Uuid
+  createdAt                  DateTime  @default(now()) @map("created_at") @db.Timestamptz(6)
+  updatedAt                  DateTime? @updatedAt @map("updated_at") @db.Timestamptz(6)
+  deletedAt                  DateTime? @map("deleted_at") @db.Timestamptz(6)
+  referreeRewardedInstanceId String?   @map("referree_rewarded_id") @db.Uuid
+  referrerRewardedInstanceId String?   @map("referrer_rewarded_id") @db.Uuid
+
+  @@unique([companyId, refereeId])
+  @@map("referral_entry")
+}
+
+model ScancodeEntry {
+  id                String    @id @default(dbgenerated("uuid_generate_v4()")) @db.Uuid
+  code              String    @unique @default(dbgenerated("get_random_string(8)"))
+  companyId         String?   @default(dbgenerated("(current_setting('app.current_company_id'::text))::uuid")) @map("company_id") @db.Uuid
+  comUserId         String?   @map("com_user_id") @db.Uuid
+  scannedAt         DateTime? @map("scanned_at") @db.Timestamptz(6)
+  createdAt         DateTime  @default(now()) @map("created_at") @db.Timestamptz(6)
+  updatedAt         DateTime? @updatedAt @map("updated_at") @db.Timestamptz(6)
+  deletedAt         DateTime? @map("deleted_at") @db.Timestamptz(6)
+  campaignId        String?   @map("campaign_id") @db.Uuid
+  isScaned          Boolean?  @default(false) @map("is_scaned")
+  rewardInstanceIds String[]  @map("reward_instance_ids") @db.Uuid
+  selectedRewardIds String[]  @map("selected_reward_ids") @db.Uuid
+  label             String?   @db.VarChar(255)
+  skuId             String?   @db.Uuid
+  brandId           String?   @db.Uuid
+  brand             Brand?    @relation(fields: [brandId], references: [id])
+  Campaign          Campaign? @relation(fields: [campaignId], references: [id])
+  sku               Sku?      @relation(fields: [skuId], references: [id])
+
+  @@map("scancode_entry")
+}
+
+model Receipt {
+  id              String        @id @default(dbgenerated("uuid_generate_v4()")) @db.Uuid
+  amount          Decimal?
+  currency        Currency      @default(MYR)
+  invoiceNo       String?       @map("invoice_no")
+  receiptDate     DateTime?     @map("receipt_date") @db.Date
+  isPromo         Boolean       @default(false) @map("is_promo")
+  imageUrl        String?       @map("image_url")
+  imageKey        String?       @map("image_key")
+  status          StatusReceipt @default(PENDING)
+  campaignEntryId String        @map("campaign_entry_id") @db.Uuid
+  /// [ReceiptItem]
+  items           Json[]
+  retailerId      String?       @map("retailer_id") @db.Uuid
+  comUserId       String?       @map("com_user_id") @db.Uuid
+  companyId       String?       @default(dbgenerated("(current_setting('app.current_company_id'::text))::uuid")) @map("company_id") @db.Uuid
+  createdAt       DateTime      @default(now()) @map("created_at") @db.Timestamptz(6)
+  updatedAt       DateTime?     @updatedAt @map("updated_at") @db.Timestamptz(6)
+  deletedAt       DateTime?     @map("deleted_at") @db.Timestamptz(6)
+  campaignId      String        @map("campaign_id") @db.Uuid
+  isActive        Boolean?      @default(true) @map("is_active")
+  remark          String[]      @db.VarChar(500)
+  reason          String?
+  channel         String?       @db.VarChar(255)
+  additionalData  Json?         @map("additional_data")
+  campaignEntry   CampaignEntry @relation(fields: [campaignEntryId], references: [id])
+  companyUser     CompanyUser?  @relation(fields: [comUserId], references: [id])
+  receiptItems    ReceiptItem[]
+
+  @@map("receipt")
+}
+
+model ReceiptItem {
+  id        String   @id @default(dbgenerated("uuid_generate_v4()")) @db.Uuid
+  skuId     String   @map("sku_id") @db.Uuid
+  receiptId String   @map("receipt_id") @db.Uuid
+  price     Decimal
+  discount  Decimal?
+  quantity  Int
+  companyId String?  @map("company_id") @db.Uuid
+  receipt   Receipt  @relation(fields: [receiptId], references: [id])
+  sku       Sku      @relation(fields: [skuId], references: [id])
+
+  @@map("receipt_item")
+}
+
+model Reward {
+  id                   String                @id @default(dbgenerated("uuid_generate_v4()")) @db.Uuid
+  shortCode            String?               @unique @map("short_code") @db.VarChar(50)
+  name                 String?               @db.VarChar(255)
+  description          String?
+  imageUrl             String?               @map("image_url") @db.VarChar(500)
+  type                 RewardType            @map("type")
+  voucherType          VoucherType?          @map("voucher_type")
+  rewardValue          String?               @map("reward_value")
+  qtyMax               Int                   @default(0) @map("qty_max")
+  qtyUsed              Int                   @default(0) @map("qty_used")
+  category             String[]
+  isActive             Boolean?              @default(true) @map("is_active")
+  companyId            String?               @default(dbgenerated("(current_setting('app.current_company_id'::text))::uuid")) @map("company_id") @db.Uuid
+  createdAt            DateTime              @default(now()) @map("created_at") @db.Timestamptz(6)
+  updatedAt            DateTime?             @updatedAt @map("updated_at") @db.Timestamptz(6)
+  deletedAt            DateTime?             @map("deleted_at") @db.Timestamptz(6)
+  rewardInstances      RewardInstance[]
+  PurchaseOrders       PurchaseOrder[]
+  InstanceTransactions InstanceTransaction[]
+  shopItem             ShopItem?
+
+  @@map("reward")
+}
+
+model RewardInstance {
+  id                      String                    @id @default(dbgenerated("uuid_generate_v4()")) @db.Uuid
+  value                   String                    @db.VarChar(255)
+  status                  StatusReward              @default(AVAILABLE)
+  isActive                Boolean?                  @default(true) @map("is_active")
+  usedAt                  DateTime?                 @map("used_at") @db.Timestamptz(6)
+  expiredAt               DateTime?                 @map("expired_at") @db.Timestamptz(6)
+  companyId               String?                   @default(dbgenerated("(current_setting('app.current_company_id'::text))::uuid")) @map("company_id") @db.Uuid
+  rewardId                String                    @map("reward_id") @db.Uuid
+  createdAt               DateTime                  @default(now()) @map("created_at") @db.Timestamptz(6)
+  updatedAt               DateTime?                 @updatedAt @map("updated_at") @db.Timestamptz(6)
+  deletedAt               DateTime?                 @map("deleted_at") @db.Timestamptz(6)
+  instanceTransactionId   String?                   @map("instance_transaction_id") @db.Uuid
+  foreignId               String?                   @map("foreign_id")
+  reused                  Boolean?                  @default(false)
+  clientOwn               Boolean?                  @default(false) @map("client_own")
+  OrderItem               OrderItem[]
+  OrderItemRewardInstance OrderItemRewardInstance[]
+  rewardHistory           RewardHistory[]
+  reward                  Reward                    @relation(fields: [rewardId], references: [id])
+  instanceTransaction     InstanceTransaction?      @relation(fields: [instanceTransactionId], references: [id])
+  WalletHistory           WalletHistory[]
+  RewardInstanceHistory   RewardInstanceHistory[]
+
+  @@map("reward_instance")
+}
+
+model Category {
+  id        String                 @id @default(dbgenerated("uuid_generate_v4()")) @db.Uuid
+  name      String?                @db.VarChar(255)
+  companyId String?                @default(dbgenerated("(current_setting('app.current_company_id'::text))::uuid")) @map("company_id") @db.Uuid
+  shopItems CategoriesOnShopItem[]
+
+  @@map("category")
+}
+
+model CategoriesOnShopItem {
+  shopItemId String    @map("shop_item_id") @db.Uuid
+  categoryId String    @map("category_id") @db.Uuid
+  createdAt  DateTime  @default(now()) @map("created_at") @db.Timestamptz(6)
+  updatedAt  DateTime? @updatedAt @map("updated_at") @db.Timestamptz(6)
+  category   Category  @relation(fields: [categoryId], references: [id])
+  shopItem   ShopItem  @relation(fields: [shopItemId], references: [id])
+
+  @@id([shopItemId, categoryId])
+  @@map("categories_on_shop_item")
+}
+
+model ShopItem {
+  id             String                 @id @default(dbgenerated("uuid_generate_v4()")) @db.Uuid
+  name           String?                @db.VarChar(255)
+  descriptionTnc String                 @map("description_tnc")
+  currency       Currency               @default(WALLET)
+  priceValue     Decimal?               @map("price_value")
+  rewardId       String                 @unique @map("reward_id") @db.Uuid
+  isActive       Boolean?               @default(true) @map("is_active")
+  companyId      String?                @default(dbgenerated("(current_setting('app.current_company_id'::text))::uuid")) @map("company_id") @db.Uuid
+  createdAt      DateTime               @default(now()) @map("created_at") @db.Timestamptz(6)
+  updatedAt      DateTime?              @updatedAt @map("updated_at") @db.Timestamptz(6)
+  deletedAt      DateTime?              @map("deleted_at") @db.Timestamptz(6)
+  isRecommended  Boolean                @default(false) @map("is_recommended")
+  image_url      String?                @db.VarChar(500)
+  info           Json?
+  language       Language               @default(EN) @map("language")
+  translation    Json?
+  itemId         String                 @default("") @map("item_id")
+  Cart           Cart[]
+  categories     CategoriesOnShopItem[]
+  itemReview     ItemReview[]
+  OrderItem      OrderItem[]
+  reward         Reward                 @relation(fields: [rewardId], references: [id])
+
+  @@map("shop_item")
+}
+
+model ItemReview {
+  id          String      @id @default(dbgenerated("uuid_generate_v4()")) @db.Uuid
+  rating      Int         @default(0)
+  comment     String?
+  comUserId   String      @map("com_user_id") @db.Uuid
+  companyId   String?     @default(dbgenerated("(current_setting('app.current_company_id'::text))::uuid")) @map("company_id") @db.Uuid
+  shopItemId  String      @map("shop_item_id") @db.Uuid
+  createdAt   DateTime    @default(now()) @map("created_at") @db.Timestamptz(6)
+  updatedAt   DateTime?   @updatedAt @map("updated_at") @db.Timestamptz(6)
+  deletedAt   DateTime?   @map("deleted_at") @db.Timestamptz(6)
+  isActive    Boolean     @default(true) @map("is_active")
+  isApproved  Boolean     @default(true) @map("is_approved")
+  orderId     String      @map("order_id") @db.Uuid
+  companyUser CompanyUser @relation(fields: [comUserId], references: [id])
+  shopItem    ShopItem    @relation(fields: [shopItemId], references: [id])
+
+  @@map("item_review")
+}
+
+model RewardHistory {
+  id               String                  @id @default(dbgenerated("uuid_generate_v4()")) @db.Uuid
+  rewardInstanceId String                  @map("reward_instance_id") @db.Uuid
+  comUserId        String?                 @map("com_user_id") @db.Uuid
+  companyId        String?                 @default(dbgenerated("(current_setting('app.current_company_id'::text))::uuid")) @map("company_id") @db.Uuid
+  createdAt        DateTime                @default(now()) @map("created_at") @db.Timestamptz(6)
+  updatedAt        DateTime?               @updatedAt @map("updated_at") @db.Timestamptz(6)
+  deletedAt        DateTime?               @map("deleted_at") @db.Timestamptz(6)
+  sourceId         String?                 @map("source_id")
+  sourceType       WalletHistorySourceType @default(OTHERS) @map("source_type")
+  remark           Json?
+  rewardInstance   RewardInstance          @relation(fields: [rewardInstanceId], references: [id])
+
+  @@map("reward_history")
+}
+
+model WalletHistory {
+  id               String                  @id @default(dbgenerated("uuid_generate_v4()")) @db.Uuid
+  value            Int
+  operation        WalletOperation         @map("operation")
+  balance          Int
+  description      String?                 @db.VarChar(255)
+  isActive         Boolean                 @default(true) @map("is_active")
+  sourceType       WalletHistorySourceType @map("source_type")
+  sourceId         String?                 @map("source_id")
+  expiredAt        DateTime?               @map("expired_at") @db.Timestamptz(6)
+  comUserId        String                  @map("com_user_id") @db.Uuid
+  companyId        String                  @default(dbgenerated("(current_setting('app.current_company_id'::text))::uuid")) @map("company_id") @db.Uuid
+  createdAt        DateTime                @default(now()) @map("created_at") @db.Timestamptz(6)
+  updatedAt        DateTime?               @updatedAt @map("updated_at") @db.Timestamptz(6)
+  deletedAt        DateTime?               @map("deleted_at") @db.Timestamptz(6)
+  type             WalletType              @default(WALLET) @map("type")
+  rewardInstanceId String?                 @map("reward_instance_id") @db.Uuid
+  campaignEntryId  String?                 @map("campaign_entry_id") @db.Uuid
+  orderId          String?                 @map("order_id") @db.Uuid
+  campaignEntry    CampaignEntry?          @relation(fields: [campaignEntryId], references: [id])
+  order            Order?                  @relation(fields: [orderId], references: [id])
+  rewardInstance   RewardInstance?         @relation(fields: [rewardInstanceId], references: [id])
+
+  @@map("wallet_history")
+}
+
+model Tier {
+  id                         String        @id @default(dbgenerated("uuid_generate_v4()")) @db.Uuid
+  name                       String?       @db.VarChar(255)
+  level                      Int?
+  minUnits                   Int?          @map("min_units")
+  multiplier                 Decimal?
+  isActive                   Boolean?      @default(false) @map("is_active")
+  companyId                  String?       @default(dbgenerated("(current_setting('app.current_company_id'::text))::uuid")) @map("company_id") @db.Uuid
+  createdAt                  DateTime      @default(now()) @map("created_at") @db.Timestamptz(6)
+  updatedAt                  DateTime?     @updatedAt @map("updated_at") @db.Timestamptz(6)
+  deletedAt                  DateTime?     @map("deleted_at") @db.Timestamptz(6)
+  isDefault                  Boolean       @default(false) @map("is_default")
+  birthdayBonusCampaignId    String?       @map("birthday_bonus_campaign_id") @db.Uuid
+  discountRate               Decimal?      @map("discount_rate")
+  tierUpgradeBonusCampaignId String?       @map("tier_upgrade_bonus_campaign_id") @db.Uuid
+  CompanyUser                CompanyUser[]
+  TierHistory                TierHistory[]
+
+  @@map("tier")
+}
+
+model TierHistory {
+  id                            String      @id @default(dbgenerated("uuid_generate_v4()")) @db.Uuid
+  tierId                        String      @map("tier_id") @db.Uuid
+  prevTierId                    String?     @map("prev_tier_id") @db.Uuid
+  levelDiff                     Int?        @map("level_diff")
+  action                        TierAction? @map("action")
+  prevTotalUnitsEarnedLastCycle Int?        @map("prev_total_units_earned_last_cycle")
+  newTotalUnitsEarnedLastCycle  Int?        @map("new_total_units_earned_last_cycle")
+  comUserId                     String      @map("com_user_id") @db.Uuid
+  companyId                     String      @default(dbgenerated("(current_setting('app.current_company_id'::text))::uuid")) @map("company_id") @db.Uuid
+  createdAt                     DateTime    @default(now()) @map("created_at") @db.Timestamptz(6)
+  updatedAt                     DateTime?   @updatedAt @map("updated_at") @db.Timestamptz(6)
+  deletedAt                     DateTime?   @map("deleted_at") @db.Timestamptz(6)
+  companyUser                   CompanyUser @relation(fields: [comUserId], references: [id])
+  tier                          Tier        @relation(fields: [tierId], references: [id])
+
+  @@map("tier_history")
+}
+
+model Order {
+  id              String          @id @default(dbgenerated("uuid_generate_v4()")) @db.Uuid
+  status          Statuses        @default(PENDING)
+  currency        String          @default("WALLET") @db.VarChar(20)
+  total           Decimal
+  type            OrderType       @default(WALLET_SHOP) @map("type")
+  paidValue       Decimal         @default(0) @map("paid_value")
+  isShipped       Boolean?        @map("is_shipped")
+  shippingUrl     String?         @map("shipping_url")
+  comUserId       String          @map("com_user_id") @db.Uuid
+  companyId       String          @default(dbgenerated("(current_setting('app.current_company_id'::text))::uuid")) @map("company_id") @db.Uuid
+  addressId       String?         @map("address_id") @db.Uuid
+  createdAt       DateTime        @default(now()) @map("created_at") @db.Timestamptz(6)
+  updatedAt       DateTime?       @updatedAt @map("updated_at") @db.Timestamptz(6)
+  deletedAt       DateTime?       @map("deleted_at") @db.Timestamptz(6)
+  walletHistoryId String?         @map("wallet_history_id") @db.Uuid
+  remark          String[]        @db.VarChar(500)
+  subTotal        Decimal         @default(0) @map("sub_total")
+  addressSnaphot  Json?           @map("address_snaphot")
+  /// [OrderExtendedField]
+  extendedField   Json?           @map("extended_field")
+  discountEntries DiscountEntry[]
+  address         Address?        @relation(fields: [addressId], references: [id])
+  companyUser     CompanyUser     @relation(fields: [comUserId], references: [id])
+  orderItem       OrderItem[]
+  walletHistory   WalletHistory[]
+  discounts       Discount[]      @relation("DiscountToOrder")
+
+  @@map("order")
+}
+
+model DiscountEntry {
+  id             String       @id @default(dbgenerated("uuid_generate_v4()")) @db.Uuid
+  type           DiscountType @map("type")
+  discountAmount Decimal      @map("discount_amount")
+  companyId      String       @default(dbgenerated("(current_setting('app.current_company_id'::text))::uuid")) @map("company_id") @db.Uuid
+  createdAt      DateTime     @default(now()) @map("created_at") @db.Timestamptz(6)
+  updatedAt      DateTime?    @updatedAt @map("updated_at") @db.Timestamptz(6)
+  orderId        String       @map("order_id") @db.Uuid
+  comUserId      String       @map("com_user_id") @db.Uuid
+  discountId     String       @map("discount_id") @db.Uuid
+  discountRate   DiscountRate @map("discount_rate")
+  companyUser    CompanyUser  @relation(fields: [comUserId], references: [id])
+  discount       Discount     @relation(fields: [discountId], references: [id])
+  order          Order        @relation(fields: [orderId], references: [id])
+
+  @@map("discount_entry")
+}
+
+model Discount {
+  id              String          @id @default(dbgenerated("uuid_generate_v4()")) @db.Uuid
+  name            String          @db.VarChar(255)
+  description     String
+  type            DiscountType    @map("type")
+  promoCode       String?         @map("promo_code")
+  sourceId        String?         @map("source_id") @db.Uuid
+  discountRate    DiscountRate    @map("discount_rate")
+  discountAmount  Decimal         @map("discount_amount")
+  maxUsage        Int             @map("max_usage")
+  maxUsagePerUser Int             @map("max_usage_per_user")
+  startAt         DateTime?       @map("start_at") @db.Timestamptz(6)
+  endAt           DateTime?       @map("end_at") @db.Timestamptz(6)
+  companyId       String?         @default(dbgenerated("(current_setting('app.current_company_id'::text))::uuid")) @map("company_id") @db.Uuid
+  createdAt       DateTime        @default(now()) @map("created_at") @db.Timestamptz(6)
+  updatedAt       DateTime?       @updatedAt @map("updated_at") @db.Timestamptz(6)
+  isActive        Boolean?        @default(true) @map("is_actived")
+  deletedAt       DateTime?       @map("deleted_at") @db.Timestamptz(6)
+  priority        Decimal?        @default(0.1) @map("priority")
+  isStackable     Boolean?        @default(false) @map("is_stack_able")
+  discountEntries DiscountEntry[]
+  orders          Order[]         @relation("DiscountToOrder")
+
+  @@unique([priority, companyId])
+  @@unique([promoCode, companyId])
+  @@map("discount")
+}
+
+model OrderItem {
+  id                      String                    @id @default(dbgenerated("uuid_generate_v4()")) @db.Uuid
+  price                   Decimal
+  shopItemId              String                    @map("shop_item_id") @db.Uuid
+  comUserId               String                    @map("com_user_id") @db.Uuid
+  companyId               String                    @default(dbgenerated("(current_setting('app.current_company_id'::text))::uuid")) @map("company_id") @db.Uuid
+  orderId                 String                    @map("order_id") @db.Uuid
+  createdAt               DateTime                  @default(now()) @map("created_at") @db.Timestamptz(6)
+  updatedAt               DateTime?                 @updatedAt @map("updated_at") @db.Timestamptz(6)
+  deletedAt               DateTime?                 @map("deleted_at") @db.Timestamptz(6)
+  qty                     Int
+  rewardData              Json?
+  shopItemData            Json?
+  fullfilledAt            DateTime?                 @map("fullfilled_at") @db.Timestamptz(6)
+  fullfilledBy            String?                   @map("fullfilled_by") @db.Uuid
+  requiredFullfillment    Boolean?                  @default(false) @map("required_fullfillment")
+  rewardInstanceId        String?                   @map("reward_instance_id") @db.Uuid
+  order                   Order                     @relation(fields: [orderId], references: [id])
+  rewardInstance          RewardInstance?           @relation(fields: [rewardInstanceId], references: [id])
+  shopItem                ShopItem                  @relation(fields: [shopItemId], references: [id])
+  OrderItemRewardInstance OrderItemRewardInstance[]
+
+  @@map("order_item")
+}
+
+model OrderItemRewardInstance {
+  orderItemId      String         @map("order_item_id") @db.Uuid
+  rewardInstanceId String         @map("reward_instance_id") @db.Uuid
+  status           StatusReward   @default(REWARDED)
+  createdAt        DateTime       @default(now()) @map("created_at") @db.Timestamptz(6)
+  updatedAt        DateTime?      @updatedAt @map("updated_at") @db.Timestamptz(6)
+  orderItem        OrderItem      @relation(fields: [orderItemId], references: [id])
+  rewardInstance   RewardInstance @relation(fields: [rewardInstanceId], references: [id])
+
+  @@id([orderItemId, rewardInstanceId])
+  @@map("order_item_reward_instance")
+}
+
+model Address {
+  id        String    @id @default(dbgenerated("uuid_generate_v4()")) @db.Uuid
+  line1     String?   @db.VarChar(255)
+  line2     String?   @db.VarChar(255)
+  city      String?   @db.VarChar(255)
+  postcode  String    @db.VarChar(255)
+  name      String    @db.VarChar(255)
+  phone     String?   @db.VarChar(255)
+  isActive  Boolean?  @default(false) @map("is_active")
+  isDefault Boolean   @default(false) @map("is_default")
+  comUserId String?   @map("com_user_id") @db.Uuid
+  companyId String?   @default(dbgenerated("(current_setting('app.current_company_id'::text))::uuid")) @map("company_id") @db.Uuid
+  createdAt DateTime  @default(now()) @map("created_at") @db.Timestamptz(6)
+  updatedAt DateTime? @updatedAt @map("updated_at") @db.Timestamptz(6)
+  deletedAt DateTime? @map("deleted_at") @db.Timestamptz(6)
+  state     String?   @db.VarChar(255)
+  Order     Order[]
+
+  @@map("address")
+}
+
+model Activity {
+  id          String       @id @default(dbgenerated("uuid_generate_v4()")) @db.Uuid
+  activity    String
+  metadata    Json?
+  comUserId   String?      @map("com_user_id") @db.Uuid
+  companyId   String       @map("company_id") @db.Uuid
+  createdAt   DateTime     @default(now()) @map("created_at") @db.Timestamptz(6)
+  updatedAt   DateTime?    @updatedAt @map("updated_at") @db.Timestamptz(6)
+  deletedAt   DateTime?    @map("deleted_at") @db.Timestamptz(6)
+  campaignId  String?      @map("campaign_id") @db.Uuid
+  projectId   String?      @map("project_id") @db.Uuid
+  campaign    Campaign?    @relation(fields: [campaignId], references: [id])
+  companyUser CompanyUser? @relation(fields: [comUserId], references: [id])
+  project     Project?     @relation(fields: [projectId], references: [id])
+
+  @@map("activity")
+}
+
+model AdminActivity {
+  id          String     @id @default(dbgenerated("uuid_generate_v4()")) @db.Uuid
+  activity    String
+  metadata    Json?
+  adminUserId String?    @map("admin_user_id") @db.Uuid
+  createdAt   DateTime   @default(now()) @map("created_at") @db.Timestamptz(6)
+  updatedAt   DateTime?  @updatedAt @map("updated_at") @db.Timestamptz(6)
+  deletedAt   DateTime?  @map("deleted_at") @db.Timestamptz(6)
+  adminUser   AdminUser? @relation(fields: [adminUserId], references: [id])
+
+  @@map("admin_activity")
+}
+
+model Cart {
+  id          String      @id @default(dbgenerated("uuid_generate_v4()")) @db.Uuid
+  name        String?     @db.VarChar(255)
+  shopItemId  String      @map("shop_item_id") @db.Uuid
+  qty         Int
+  category    Json
+  comUserId   String      @map("com_user_id") @db.Uuid
+  orderId     String?     @map("order_id") @db.Uuid
+  orderItemId String?     @map("order_item_id") @db.Uuid
+  companyId   String      @default(dbgenerated("(current_setting('app.current_company_id'::text))::uuid")) @map("company_id") @db.Uuid
+  createdAt   DateTime    @default(now()) @map("created_at") @db.Timestamptz(6)
+  updatedAt   DateTime?   @updatedAt @map("updated_at") @db.Timestamptz(6)
+  deletedAt   DateTime?   @map("deleted_at") @db.Timestamptz(6)
+  isSelected  Boolean     @default(false) @map("is_selected")
+  companyUser CompanyUser @relation(fields: [comUserId], references: [id])
+  Company     Company     @relation(fields: [companyId], references: [id])
+  shopItem    ShopItem    @relation(fields: [shopItemId], references: [id])
+
+  @@map("cart")
+}
+
+model Inbox {
+  id          String        @id @default(dbgenerated("uuid_generate_v4()")) @db.Uuid
+  title       String
+  description String
+  isRead      Boolean       @default(false) @map("is_read")
+  category    InboxCategory @map("category")
+  comUserId   String?       @map("com_user_id") @db.Uuid
+  companyId   String?       @default(dbgenerated("(current_setting('app.current_company_id'::text))::uuid")) @map("company_id") @db.Uuid
+  createdAt   DateTime      @default(now()) @map("created_at") @db.Timestamptz(6)
+  updatedAt   DateTime?     @updatedAt @map("updated_at") @db.Timestamptz(6)
+  deletedAt   DateTime?     @map("deleted_at") @db.Timestamptz(6)
+
+  @@map("inbox")
+}
+
+model Fraudcase {
+  id                String             @id @default(dbgenerated("uuid_generate_v4()")) @db.Uuid
+  setting           Json?
+  type              FraudcaseType
+  firstHappenedDate DateTime           @default(now()) @map("first_happened_date") @db.Timestamptz(6)
+  lastHappenedDate  DateTime           @default(now()) @map("last_happened_date") @db.Timestamptz(6)
+  lastScannedDate   DateTime           @default(now()) @map("last_scanned_date") @db.Timestamptz(6)
+  comUserId         String             @map("com_user_id") @db.Uuid
+  companyId         String?            @default(dbgenerated("(current_setting('app.current_company_id'::text))::uuid")) @map("company_id") @db.Uuid
+  projectId         String?            @map("project_id") @db.Uuid
+  status            FraudcaseStatus
+  remark            String[]           @db.VarChar(500)
+  companyUser       CompanyUser        @relation(fields: [comUserId], references: [id])
+  project           Project?           @relation(fields: [projectId], references: [id])
+  FraudCaseHistory  FraudCaseHistory[]
+
+  @@map("fraud_case")
+}
+
+model FraudCaseHistory {
+  id          String          @id @default(dbgenerated("uuid_generate_v4()")) @db.Uuid
+  value       String
+  source      FraudSourceType
+  sourceId    String          @map("source_id")
+  comUserId   String          @map("com_user_id") @db.Uuid
+  projectId   String?         @map("project_id") @db.Uuid
+  companyId   String?         @default(dbgenerated("(current_setting('app.current_company_id'::text))::uuid")) @map("company_id") @db.Uuid
+  createdAt   DateTime        @default(now()) @map("created_at") @db.Timestamptz(6)
+  updatedAt   DateTime?       @updatedAt @map("updated_at") @db.Timestamptz(6)
+  deletedAt   DateTime?       @map("deleted_at") @db.Timestamptz(6)
+  companyUser CompanyUser     @relation(fields: [comUserId], references: [id])
+  project     Project?        @relation(fields: [projectId], references: [id])
+  fraudCaseId String?         @map("fraudcase_id") @db.Uuid
+  fraudcase   Fraudcase?      @relation(fields: [fraudCaseId], references: [id])
+
+  @@map("fraud_case_history")
+}
+
+model WebhookHistory {
+  id             String       @id @default(dbgenerated("uuid_generate_v4()")) @db.Uuid
+  eventName      String       @map("event_name")
+  endpoint       String
+  projectId      String?      @map("project_id") @db.Uuid
+  companyId      String?      @default(dbgenerated("(current_setting('app.current_company_id'::text))::uuid")) @map("company_id") @db.Uuid
+  comUserId      String?      @map("com_user_id") @db.Uuid
+  requestData    Json         @map("request_data")
+  responseCode   Int?         @map("response_code")
+  responseBody   Json?        @map("response_body")
+  status         String // "PENDING", "SUCCESS", "FAILED"
+  triggeredCount Int          @default(0) @map("triggered_count")
+  lastTriggered  DateTime     @updatedAt @map("last_triggered") @db.Timestamptz(6)
+  createdAt      DateTime?    @default(now()) @map("created_at") @db.Timestamptz(6)
+  updatedAt      DateTime?    @updatedAt @map("updated_at") @db.Timestamptz(6)
+  companyUser    CompanyUser? @relation(fields: [comUserId], references: [id])
+
+  @@map("webhook_history")
+}
+
+model Article {
+  id          String      @id @default(dbgenerated("uuid_generate_v4()")) @db.Uuid
+  title       String      @db.VarChar(500)
+  language    Language    @default(EN) @map("language")
+  link        String?     @db.VarChar(500)
+  summary     String?
+  description Json?
+  imageUrl    String?     @map("image_url")
+  translation Json?
+  type        ArticleType @default(BLOG)
+  isActive    Boolean     @default(true) @map("is_active")
+  companyId   String?     @default(dbgenerated("(current_setting('app.current_company_id'::text))::uuid")) @map("company_id") @db.Uuid
+  createdAt   DateTime    @default(now()) @map("created_at") @db.Timestamptz(6)
+  updatedAt   DateTime?   @updatedAt @map("updated_at") @db.Timestamptz(6)
+
+  @@map("article")
+}
+
+model Mailog {
+  id        String    @id @default(dbgenerated("uuid_generate_v4()")) @db.Uuid
+  type      String    @db.VarChar(255)
+  recipient String    @db.VarChar(255)
+  companyId String?   @default(dbgenerated("(current_setting('app.current_company_id'::text))::uuid")) @map("company_id") @db.Uuid
+  createdAt DateTime  @default(now()) @map("created_at") @db.Timestamptz(6)
+  updatedAt DateTime? @updatedAt @map("updated_at") @db.Timestamptz(6)
+  deletedAt DateTime? @map("deleted_at") @db.Timestamptz(6)
+
+  @@map("mailog")
+}
+
+model Questionnaire {
+  id         String                  @id @default(dbgenerated("uuid_generate_v4()")) @db.Uuid
+  sourceType WalletHistorySourceType @default(OTHERS) @map("source_type")
+  sourceId   String?                 @map("source_id")
+  remark     Json?
+  comUserId  String?                 @map("com_user_id") @db.Uuid
+  companyId  String?                 @default(dbgenerated("(current_setting('app.current_company_id'::text))::uuid")) @map("company_id") @db.Uuid
+  createdAt  DateTime                @default(now()) @map("created_at") @db.Timestamptz(6)
+  updatedAt  DateTime?               @updatedAt @map("updated_at") @db.Timestamptz(6)
+  deletedAt  DateTime?               @map("deleted_at") @db.Timestamptz(6)
+
+  @@map("questionnaire")
+}
+
+model WorkerQueueLogs {
+  id                 String                           @id @default(dbgenerated("uuid_generate_v4()")) @db.Uuid
+  queueName          String                           @map("queue_name") @db.VarChar(255)
+  lastStatusId       String                           @unique @map("last_status_id") @db.Uuid
+  payload            Json
+  companyId          String                           @default(dbgenerated("(current_setting('app.current_company_id'::text))::uuid")) @map("company_id") @db.Uuid
+  createdAt          DateTime                         @default(now()) @map("created_at") @db.Timestamptz(6)
+  updatedAt          DateTime?                        @updatedAt @map("updated_at") @db.Timestamptz(6)
+  deletedAt          DateTime?                        @map("deleted_at") @db.Timestamptz(6)
+  lastStatusActivity WorkerQueueLogStatusActivities   @relation("LastStatusActivity", fields: [lastStatusId], references: [id])
+  statusActivities   WorkerQueueLogStatusActivities[]
+
+  @@map("worker_queue_logs")
+}
+
+model WorkerQueueLogStatusActivities {
+  id                 String                             @id @default(dbgenerated("uuid_generate_v4()")) @db.Uuid
+  status             WorkerQueueLogsStatus              @default(PENDING) @map("status")
+  remark             String
+  workerQueueLogsId  String                             @map("worker_queue_logs_id") @db.Uuid
+  companyId          String                             @default(dbgenerated("(current_setting('app.current_company_id'::text))::uuid")) @map("company_id") @db.Uuid
+  createdAt          DateTime                           @default(now()) @map("created_at") @db.Timestamptz(6)
+  updatedAt          DateTime?                          @updatedAt @map("updated_at") @db.Timestamptz(6)
+  deletedAt          DateTime?                          @map("deleted_at") @db.Timestamptz(6)
+  action             WorkerQueueLogStatusActivityAction @default(PROCESS_PENDING_TASKS) @map("action")
+  lastStatusActivity WorkerQueueLogs?                   @relation("LastStatusActivity")
+  workerQueueLogs    WorkerQueueLogs                    @relation(fields: [workerQueueLogsId], references: [id])
+
+  @@map("worker_queue_logs_status_activities")
+}
+
+model Allocation {
+  id                 Int              @id @default(autoincrement())
+  value              Int
+  companyId          String           @default(dbgenerated("(current_setting('app.current_company_id'::text))::uuid")) @map("company_id") @db.Uuid
+  campaignId         String           @map("campaign_id") @db.Uuid
+  comUserId          String           @map("com_user_id") @db.Uuid
+  retailerId         String?          @map("retailer_id") @db.Uuid
+  allocationConfigId String           @map("allocation_config_id") @db.Uuid
+  createdAt          DateTime         @default(now()) @map("created_at") @db.Timestamptz(6)
+  updatedAt          DateTime?        @updatedAt @map("updated_at") @db.Timestamptz(6)
+  deletedAt          DateTime?        @map("deleted_at") @db.Timestamptz(6)
+  allocationConfig   AllocationConfig @relation(fields: [allocationConfigId], references: [id])
+  companyUser        CompanyUser      @relation(fields: [comUserId], references: [id])
+  retailer           Retailer?        @relation(fields: [retailerId], references: [id])
+
+  @@map("allocation")
+}
+
+model AllocationConfig {
+  id         String                @id @default(dbgenerated("uuid_generate_v4()")) @db.Uuid
+  type       AllocationConfigTypes
+  max        Int
+  companyId  String                @default(dbgenerated("(current_setting('app.current_company_id'::text))::uuid")) @map("company_id") @db.Uuid
+  campaignId String                @map("campaign_id") @db.Uuid
+  endAt      DateTime?             @map("end_at") @db.Timestamptz(6)
+  startAt    DateTime?             @map("start_at") @db.Timestamptz(6)
+  createdAt  DateTime              @default(now()) @map("created_at") @db.Timestamptz(6)
+  deletedAt  DateTime?             @map("deleted_at") @db.Timestamptz(6)
+  updatedAt  DateTime?             @updatedAt @map("updated_at") @db.Timestamptz(6)
+  allocation Allocation[]
+
+  @@map("allocation_config")
+}
+
+model Role {
+  id             String           @id @default(dbgenerated("uuid_generate_v4()")) @db.Uuid
+  name           String
+  companyId      String           @map("company_id") @db.Uuid
+  createdAt      DateTime         @default(now()) @map("created_at") @db.Timestamptz(6)
+  updatedAt      DateTime?        @updatedAt @map("updated_at") @db.Timestamptz(6)
+  deletedAt      DateTime?        @map("deleted_at") @db.Timestamptz(6)
+  companyUsers   CompanyUser[]
+  RolePermission RolePermission[]
+  AdminUser      AdminUser?       @relation(fields: [adminUserId], references: [id])
+  adminUserId    String?          @db.Uuid
+  AdminUserRole  AdminUserRole[]
+
+  @@map("role")
+}
+
+model Permission {
+  id             String           @id @default(dbgenerated("uuid_generate_v4()")) @db.Uuid
+  name           String
+  description    String
+  platform       Platform         @default(OPERATOR)
+  createdAt      DateTime         @default(now()) @map("created_at") @db.Timestamptz(6)
+  updatedAt      DateTime?        @updatedAt @map("updated_at") @db.Timestamptz(6)
+  deletedAt      DateTime?        @map("deleted_at") @db.Timestamptz(6)
+  RolePermission RolePermission[]
+  companyUsers   CompanyUser[]    @relation("CompanyUserToPermission")
+
+  @@map("permission")
+}
+
+model RolePermission {
+  id           String     @id @default(dbgenerated("uuid_generate_v4()")) @db.Uuid
+  roleId       String     @db.Uuid
+  permissionId String     @db.Uuid
+  companyId    String     @map("company_id") @db.Uuid
+  canView      Boolean    @default(true)
+  canEdit      Boolean    @default(false)
+  canDelete    Boolean    @default(false)
+  createdAt    DateTime   @default(now()) @map("created_at") @db.Timestamptz(6)
+  updatedAt    DateTime?  @updatedAt @map("updated_at") @db.Timestamptz(6)
+  deletedAt    DateTime?  @map("deleted_at") @db.Timestamptz(6)
+  permission   Permission @relation(fields: [permissionId], references: [id])
+  role         Role       @relation(fields: [roleId], references: [id])
+
+  @@map("role_permission")
+}
+
+model AdminUser {
+  id                  String                @id @default(dbgenerated("uuid_generate_v4()")) @db.Uuid
+  name                String?               @db.VarChar(255)
+  email               String                @unique @db.VarChar(255)
+  phone               String?               @unique @db.VarChar(255)
+  role                AdminRole             @default(OPERATOR)
+  password            String
+  extendedField       Json?                 @map("extended_field")
+  createdAt           DateTime              @default(now()) @map("created_at") @db.Timestamptz(6)
+  updatedAt           DateTime?             @updatedAt @map("updated_at") @db.Timestamptz(6)
+  deletedAt           DateTime?             @map("deleted_at") @db.Timestamptz(6)
+  roles               Role[]
+  AdminUserRole       AdminUserRole[]
+  AdminActivity       AdminActivity[]
+  InstanceTransaction InstanceTransaction[]
+  PurchaseOrder       PurchaseOrder[]
+
+  @@map("admin_user")
+}
+
+model AdminUserRole {
+  adminUserId String @map("admin_user_id") @db.Uuid
+  roleId      String @map("role_id") @db.Uuid
+
+  adminUser AdminUser @relation(fields: [adminUserId], references: [id])
+  role      Role      @relation(fields: [roleId], references: [id])
+
+  @@unique([adminUserId, roleId])
+  @@map("admin_user_role")
+}
+
+model InstanceTransaction {
+  id              String                    @id @default(dbgenerated("uuid_generate_v4()")) @db.Uuid
+  status          InstanceTransactionOption
+  voucherQuantity Int                       @map("voucher_quantity")
+  totalValue      Decimal                   @default(0) @map("total_value") @db.Decimal(10, 2)
+  imageKey        String?                   @map("image_key")
+  adminUserId     String                    @map("admin_user_id") @db.Uuid
+  remark          String?
+  rewardId        String                    @map("reward_id") @db.Uuid
+  createdAt       DateTime                  @default(now()) @map("created_at") @db.Timestamptz(6)
+  updatedAt       DateTime?                 @updatedAt @map("updated_at") @db.Timestamptz(6)
+  deletedAt       DateTime?                 @map("deleted_at") @db.Timestamptz(6)
+  adminUser       AdminUser                 @relation(fields: [adminUserId], references: [id])
+  reward          Reward                    @relation(fields: [rewardId], references: [id])
+  RewardInstance  RewardInstance[]
+
+  @@map("instance_transaction")
+}
+
+model PurchaseOrder {
+  id            String    @id @default(dbgenerated("uuid_generate_v4()")) @db.Uuid
+  allocation    Int
+  poNumber      String    @unique @map("po_number") @db.VarChar(255)
+  totalValue    Decimal   @default(0) @map("total_value") @db.Decimal(10, 2)
+  adminUserId   String    @map("admin_user_id") @db.Uuid
+  imageUrl      String?   @map("image_url")
+  imageKey      String?   @map("image_key")
+  rewardId      String    @map("reward_id") @db.Uuid
+  remark        String?   @db.VarChar(500)
+  createdAt     DateTime  @default(now()) @map("created_at") @db.Timestamptz(6)
+  updatedAt     DateTime? @updatedAt @map("updated_at") @db.Timestamptz(6)
+  deletedAt     DateTime? @map("deleted_at") @db.Timestamptz(6)
+  adminUser     AdminUser @relation(fields: [adminUserId], references: [id])
+  reward        Reward    @relation(fields: [rewardId], references: [id])
+
+  @@map("purchase_order")
+}
+
+model RewardInstanceHistory {
+  id               String          @id @default(dbgenerated("uuid_generate_v4()")) @db.Uuid
+  rewardInstanceId String          @map("reward_instance_id") @db.Uuid
+  event            RIHistoryOption
+  description      String?
+  createdAt        DateTime        @default(now()) @map("created_at") @db.Timestamptz(6)
+  updatedAt        DateTime?       @updatedAt @map("updated_at") @db.Timestamptz(6)
+  deletedAt        DateTime?       @map("deleted_at") @db.Timestamptz(6)
+  rewardInstance   RewardInstance  @relation(fields: [rewardInstanceId], references: [id])
+
+  @@map("reward_instance_history")
+}
+
+model ScheduleBooking {
+  id             String          @id @default(dbgenerated("uuid_generate_v4()")) @db.Uuid
+  comUserId      String          @map("com_user_id") @db.Uuid
+  companyId      String          @default(dbgenerated("(current_setting('app.current_company_id'::text))::uuid")) @map("company_id") @db.Uuid
+  availabilityId String          @map("availability_id") @db.Uuid
+  notes          String?         @db.VarChar(500)
+  extendedField  Json?           @map("extended_field")
+  status         BookingStatuses @default(PENDING)
+  bookingId      String?         @unique @map("booking_id") @db.VarChar(255)
+  createdAt      DateTime        @default(now()) @map("created_at") @db.Timestamptz(6)
+  updatedAt      DateTime?       @updatedAt @map("updated_at") @db.Timestamptz(6)
+  deletedAt      DateTime?       @map("deleted_at") @db.Timestamptz(6)
+
+  availabilitySlot AvailabilitySlot @relation(fields: [availabilityId], references: [id])
+  companyUser      CompanyUser      @relation(fields: [comUserId], references: [id])
+
+  @@map("schedule_booking")
+}
+
+model AvailabilitySlot {
+  id              String    @id @default(dbgenerated("uuid_generate_v4()")) @db.Uuid
+  comUserId       String    @map("com_user_id") @db.Uuid // staff user id
+  projectId       String?   @map("project_id") @db.Uuid // can segregate the service using project 
+  campaignId      String?   @map("campaign_id") @db.Uuid
+  retailerId      String?   @map("retailer_id") @db.Uuid // retailer / store for the appointment 
+  startTime       DateTime  @map("start_time") @db.Timestamptz(6)
+  endTime         DateTime  @map("end_time") @db.Timestamptz(6)
+  date            DateTime  @db.Timestamptz(6)
+  remark          String?   @db.VarChar(500)
+  allowedBookings Int       @default(1) @map("allowed_bookings") // number of allowed bookings
+  companyId       String    @default(dbgenerated("(current_setting('app.current_company_id'::text))::uuid")) @map("company_id") @db.Uuid
+  createdAt       DateTime  @default(now()) @map("created_at") @db.Timestamptz(6)
+  updatedAt       DateTime? @updatedAt @map("updated_at") @db.Timestamptz(6)
+  deletedAt       DateTime? @map("deleted_at") @db.Timestamptz(6)
+
+  bookings    ScheduleBooking[]
+  companyUser CompanyUser       @relation(fields: [comUserId], references: [id])
+  project     Project?          @relation(fields: [projectId], references: [id])
+  campaign    Campaign?         @relation(fields: [campaignId], references: [id])
+
+  @@map("availability_slot")
+}
+
+model DynamicContent {
+  id        String   @id @default(uuid())
+  key       String   @unique
+  category  String // e.g., "t_and_c", "ui_labels", "privacy_policy"
+  content   Json
+  createdAt DateTime @default(now())
+  updatedAt DateTime @updatedAt
+  companyId String   @default(dbgenerated("(current_setting('app.current_company_id'::text))::uuid")) @map("company_id") @db.Uuid
+  projectId String?  @map("project_id") @db.Uuid // optional, can be used to segregate content by project
+
+  company Company  @relation(fields: [companyId], references: [id])
+  project Project? @relation(fields: [projectId], references: [id])
+}
+
+enum BookingStatuses {
+  PENDING
+  CONFIRMED
+  CANCELLED
+}
+
+enum TokenType {
+  PHONE
+  EMAIL
+  NO_OTP
+  WHATSAPP
+  SLEEKFLOW
+  INTERNAL
+  FOREIGN
+  WEBHOOK
+}
+
+enum TokenAction {
+  LOGIN
+  REGISTER
+  RESET_PASSWORD
+  SET_NEW_EMAIL
+  SET_NEW_PHONE
+  TOKEN
+}
+
+enum UserRole {
+  ADMIN
+  CONSUMER
+  DSR
+  RETAILER
+  RETAILER_STAFF
+  OPERATOR
+}
+
+enum FraudSourceType {
+  USER
+  CAMPAIGN_ENTRY
+  RECEIPT
+  WALLET_HISTORY
+  REWARD_HISTORY
+  REFERRAL_ENTRY
+  TIER_HISTORY
+}
+
+enum Statuses {
+  POSTED
+  TEMP
+  PENDING
+  PROCESSING
+  COMPLETED
+  CANCELLED
+  IN_REVIEW
+  READY_FOR_PICKUP
+  PENDING_DELIVERY
+}
+
+enum StatusReceipt {
+  PENDING
+  PROCESSING
+  APPROVED
+  REJECTED
+  DUPLICATED
+  IN_REVIEW
+}
+
+enum StatusActive {
+  ACTIVE
+  INACTIVE
+  SUSPENDED
+  DEACTIVATED
+}
+
+enum StatusReward {
+  AVAILABLE
+  REWARDED
+  RESERVED
+  RETRIEVED
+}
+
+enum OrderType {
+  WALLET_SHOP
+  ECOMMERCE
+}
+
+enum RewardType {
+  WALLET
+  VOUCHER
+  PRODUCT
+  WALLET_DYNAMIC
+  TOKEN
+}
+
+enum FraudcaseType {
+  REPEATED_PURCHASE_ON_SAME_LOCATION_BY_SAME_USER
+  DIFFERENT_RECEIPT_LOCATION
+  FREQUENT_CHANGE_DETAILS
+  HIGH_SKU_UNIT_PRICE
+  HIGH_RECEIPT_AMOUNT
+  HIGH_ACCUMULATED_RECEIPT_AMOUNT
+}
+
+enum FraudcaseStatus {
+  ACTIVE
+  RESOLVED
+  IN_REVIEW
+}
+
+enum VoucherType {
+  SHOPEE
+  LAZADA
+  FOODPANDA
+  TNG
+  INSTORE
+  BARCODE
+  SPAY
+  GRABPAY
+  OTHERS
+  STATIC
+  SPAY_TRANSFER
+  BOOST_TRANSFER
+}
+
+enum CampaignType {
+  RECEIPT
+  RECEIPT_MULTI_REWARD
+  GAMES
+  GENERAL
+  SCANCODE
+  MISSION
+  WRAPPER
+}
+
+enum ArticleType {
+  BLOG
+  FAQ
+}
+
+enum WalletOperation {
+  CREDIT
+  DEBIT
+}
+
+enum WalletType {
+  WALLET
+  TOKEN
+}
+
+enum WalletHistorySourceType {
+  CAMPAIGN
+  REWARD
+  REFERRAL
+  ORDER
+  OTHERS
+  ADMIN
+  QUESTIONS
+}
+
+enum InboxCategory {
+  ORDER
+  WALLET
+  NEWS
+  PROMOTION
+  OTHER
+}
+
+enum Language {
+  EN
+  BM
+  ZH
+  VI
+}
+
+enum Currency {
+  WALLET
+  MYR
+  SGD
+  VND
+}
+
+enum RewardDecision {
+  SYSTEM
+  MANUAL
+  RESERVE
+}
+
+enum RejectDecision {
+  RELEASE
+  REMAIN
+  RELEASE_ON_CYCLE_END
+}
+
+enum TierAction {
+  UPGRADE
+  DOWNGRADE
+  MAINTAIN
+}
+
+enum CampaignOptionType {
+  PROBABILITY
+  SEQUENCE
+}
+
+enum DiscountType {
+  TIER
+  PROMO_CODE
+}
+
+enum DiscountRate {
+  PERCENTAGE
+  FLAT
+}
+
+enum WorkerQueueLogStatusActivityAction {
+  PROCESS_PENDING_TASKS
+  RETRY_FAILED_TASKS
+}
+
+enum WorkerQueueLogsStatus {
+  PENDING
+  PROCESSING
+  SUCCESS
+  FAILED
+}
+
+enum AllocationConfigTypes {
+  USER
+  RETAILER
+  CHAIN
+  POOL
+}
+
+enum AdminRole {
+  OPERATOR
+  ADMIN
+  SUPERADMIN
+  DEVELOPER
+  PM
+  STRATS
+}
+
+enum Platform {
+  OPERATOR
+  DEV
+  END_USER
+}
+
+enum InstanceTransactionOption {
+  INIT
+  IN
+  IN_PENDING
+  OUT
+}
+
+enum RIHistoryOption {
+  UPLOADED
+  RESERVED
+  REWARDED
+  RETRIEVED
+  RECYCLED
+  LOANED
+}

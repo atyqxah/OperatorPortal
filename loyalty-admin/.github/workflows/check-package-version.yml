@@ -1,0 +1,33 @@
+name: Check Package Version Bump
+
+on:
+  pull_request:
+    branches:
+      - main
+
+jobs:
+  check-version:
+    runs-on: ubuntu-latest
+    steps:
+      - name: Checkout repo
+        uses: actions/checkout@v3
+        with:
+          fetch-depth: 0 # Required to compare history
+
+      - name: Get base and head package.json
+        id: package-version
+        run: |
+          git fetch origin ${{ github.base_ref }} --depth=1
+
+          BASE_VERSION=$(git show origin/${{ github.base_ref }}:package.json | jq -r '.version')
+          HEAD_VERSION=$(cat package.json | jq -r '.version')
+
+          echo "Base: $BASE_VERSION"
+          echo "Head: $HEAD_VERSION"
+
+          if [ "$BASE_VERSION" = "$HEAD_VERSION" ]; then
+            echo "❌ Version in package.json was not changed."
+            exit 1
+          fi
+
+          echo "✅ Version updated from $BASE_VERSION to $HEAD_VERSION"

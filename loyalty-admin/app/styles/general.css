@@ -1,0 +1,199 @@
+.hundredVh {
+  min-height: 100vh !important;
+}
+
+.image-contain-7rem {
+  width: 7rem;
+  object-fit: contain;
+}
+
+.display-none {
+  display: none;
+}
+
+.height70vh {
+  height: 70vh;
+}
+
+.white-color {
+  color: white;
+}
+
+.red-color {
+  color: red;
+}
+
+.large-text {
+  font-size: 2.5rem !important;
+}
+
+.color-default {
+  color: #051d49 !important;
+}
+
+.color-inactive {
+  color: #ddd !important;
+}
+
+.width-300 {
+  width: 300px;
+}
+
+.width-200 {
+  width: 200px;
+}
+
+.width-250 {
+  width: 250px;
+}
+
+.width-230 {
+  width: 230px;
+}
+
+.width-140 {
+  width: 140px;
+}
+
+.mb-2 {
+  margin-bottom: 2rem;
+}
+
+.custom-button {
+  background-color: #1677ff;
+  color: white;
+  padding: 0.4rem;
+  border: none;
+  cursor: pointer;
+}
+
+.campaign-inactive {
+  color: #e1a0d6;
+}
+
+.text-decoration-none {
+  text-decoration: none;
+}
+
+.image-contain {
+  width: 50px;
+  height: 50px;
+  object-fit: contain;
+}
+
+/* customer care css start */
+.customer-care-container {
+  background-color: #f5f7f8;
+  min-height: 100vh;
+  padding: 1rem;
+}
+.customer-care-home-container {
+  display: flex;
+  flex-direction: column;
+  gap: 1rem;
+  border-radius: 8px;
+  border: 2px solid #f5f7f8;
+  padding: 1rem;
+}
+
+.darkgray-text {
+  color: #a9a9a9;
+  font-size: 0.9rem;
+}
+
+.full-cover-img {
+  width: 100%;
+  height: auto;
+  object-fit: cover;
+}
+
+.width-100px {
+  width: 100px;
+  height: 100px;
+  border-radius: 20%;
+  overflow: hidden;
+}
+
+.profile-placeholder {
+  background-color: grey;
+  font-size: 1.5rem;
+  color: white;
+  text-align: center;
+  text-transform: uppercase;
+  display: flex;
+  justify-content: center;
+  align-items: center;
+  height: 100%;
+}
+
+.fake-tab {
+  background-color: transparent;
+  padding: 0.5rem 1rem;
+  color: #000;
+}
+
+.thick-b-bottom {
+  border-bottom: 2px solid #000;
+}
+
+.normal-b-bottom {
+  border-bottom: none;
+}
+
+.width-40percent {
+  width: 40%;
+}
+
+.width-100percent {
+  width: 100%;
+}
+
+.image-5rem-contain {
+  height: 5rem;
+  object-fit: contain;
+}
+
+.color-red {
+  color: red;
+}
+
+.img-width-5vw {
+  width: 5vw;
+}
+
+.cursor-pointer {
+  cursor: pointer;
+}
+
+.height80vh {
+  height: 80vh;
+}
+.gray-color {
+  color: #a9a9a9;
+}
+
+.dark-blue-color {
+  color: #051d49;
+}
+
+.font-2-5rem {
+  font-size: 2.5rem !important;
+}
+
+.vh45 {
+  height: 45vh;
+}
+.font-19 {
+  font-size: 19px;
+}
+
+.mb-2 {
+  margin-bottom: 2rem;
+}
+/* customer care css end */
+/* className="me-2 width-200" */
+/* className="cursor-pointer"
+className="text-center"
+className="" */
+/* className='d-flex flex-column gap-1' */
+/* className="d-none" */

@@ -1,0 +1,8 @@
+name,phone,email,password,profileInfo
+JohnDoe,6015111111,johnDoe@gmail.com,John123,"{
+  ""role"": ""Admin""
+}"
+,,,,
+,,,,
+,,,,
+Notes: Please add the header and delete these notes before the CSV file is submitted.,,,,

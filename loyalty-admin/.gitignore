@@ -1,0 +1,22 @@
+node_modules
+/.cache
+/build
+/public/build
+.env
+.env.test
+*.backup
+*.DS_Store
+
+# Playwright
+/test-results/
+/playwright-report/
+/blob-report/
+/playwright/.cache/
+/browsers/
+
+# Test coverage
+/coverage/
+
+# Test screenshots and videos
+/tests/screenshots/
+/tests/videos/

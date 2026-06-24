@@ -1,0 +1,171 @@
+name: E2E Tests
+
+on:
+  push:
+    branches: [ main, develop ]
+  pull_request:
+    branches: [ main ]
+
+env:
+  NODE_VERSION: '18'
+
+jobs:
+  e2e-tests:
+    timeout-minutes: 60
+    runs-on: ubuntu-latest
+    
+    services:
+      postgres:
+        image: postgres:13
+        env:
+          POSTGRES_PASSWORD: postgres
+          POSTGRES_DB: loyalty_admin_test
+        ports:
+          - 5432:5432
+        options: >-
+          --health-cmd pg_isready
+          --health-interval 10s
+          --health-timeout 5s
+          --health-retries 5
+
+    steps:
+    - name: Checkout code
+      uses: actions/checkout@v4
+
+    - name: Setup Node.js
+      uses: actions/setup-node@v4
+      with:
+        node-version: ${{ env.NODE_VERSION }}
+        cache: 'npm'
+
+    - name: Install dependencies
+      run: npm ci
+
+    - name: Install Playwright Browsers
+      run: npx playwright install --with-deps
+
+    - name: Generate Prisma Client
+      run: npm run gprisma
+      env:
+        DATABASE_URL: postgresql://postgres:postgres@localhost:5432/loyalty_admin_test
+
+    - name: Set up test database
+      run: npm run gprisma:db
+      env:
+        DATABASE_URL: postgresql://postgres:postgres@localhost:5432/loyalty_admin_test
+
+    - name: Start application
+      run: |
+        npm run build
+        npm start &
+        sleep 10
+      env:
+        DATABASE_URL: postgresql://postgres:postgres@localhost:5432/loyalty_admin_test
+        SESSION_SECRET: test-session-secret-for-ci
+        ENV_TYPE: test
+
+    - name: Wait for application to be ready
+      run: |
+        timeout 60 bash -c 'until curl -f http://localhost:3000; do sleep 2; done'
+
+    - name: Run Playwright tests
+      run: npm run test:e2e
+      env:
+        TEST_BASE_URL: http://localhost:3000
+        TEST_COMPANY_ID: test-company-ci-${{ github.run_id }}
+        DATABASE_URL: postgresql://postgres:postgres@localhost:5432/loyalty_admin_test
+        SESSION_SECRET: test-session-secret-for-ci
+        CI: true
+
+    - name: Upload Playwright Report
+      uses: actions/upload-artifact@v4
+      if: always()
+      with:
+        name: playwright-report-${{ github.run_id }}
+        path: playwright-report/
+        retention-days: 30
+
+    - name: Upload Test Results
+      uses: actions/upload-artifact@v4
+      if: always()
+      with:
+        name: test-results-${{ github.run_id }}
+        path: test-results/
+        retention-days: 30
+
+    - name: Comment PR with test results
+      uses: actions/github-script@v7
+      if: github.event_name == 'pull_request' && always()
+      with:
+        script: |
+          const fs = require('fs');
+          const path = require('path');
+          
+          let testResults = 'E2E Test Results:\n\n';
+          
+          try {
+            const resultsPath = 'test-results/results.json';
+            if (fs.existsSync(resultsPath)) {
+              const results = JSON.parse(fs.readFileSync(resultsPath, 'utf8'));
+              const { stats } = results;
+              
+              testResults += `✅ Passed: ${stats.passed || 0}\n`;
+              testResults += `❌ Failed: ${stats.failed || 0}\n`;
+              testResults += `⏭️ Skipped: ${stats.skipped || 0}\n`;
+              testResults += `⏱️ Duration: ${Math.round((stats.duration || 0) / 1000)}s\n\n`;
+              
+              if (stats.failed > 0) {
+                testResults += 'Failed tests:\n';
+                results.suites?.forEach(suite => {
+                  suite.specs?.forEach(spec => {
+                    spec.tests?.forEach(test => {
+                      if (test.results?.some(result => result.status === 'failed')) {
+                        testResults += `- ${suite.title}: ${spec.title}\n`;
+                      }
+                    });
+                  });
+                });
+              }
+              
+              testResults += '\n📊 [View detailed report in artifacts](${{ github.server_url }}/${{ github.repository }}/actions/runs/${{ github.run_id }})';
+            } else {
+              testResults += '⚠️ Test results file not found';
+            }
+          } catch (error) {
+            testResults += '❌ Error reading test results: ' + error.message;
+          }
+          
+          github.rest.issues.createComment({
+            issue_number: context.issue.number,
+            owner: context.repo.owner,
+            repo: context.repo.repo,
+            body: testResults
+          });
+
+  security-checks:
+    runs-on: ubuntu-latest
+    steps:
+    - name: Checkout code
+      uses: actions/checkout@v4
+
+    - name: Setup Node.js
+      uses: actions/setup-node@v4
+      with:
+        node-version: ${{ env.NODE_VERSION }}
+        cache: 'npm'
+
+    - name: Install dependencies
+      run: npm ci
+
+    - name: Run security audit
+      run: npm audit --audit-level moderate
+
+    - name: Check for vulnerable dependencies
+      run: |
+        if npm audit --audit-level high --json | jq '.vulnerabilities | length' | grep -v '^0$'; then
+          echo "High severity vulnerabilities found"
+          npm audit --audit-level high
+          exit 1
+        else
+          echo "No high severity vulnerabilities found"
+        fi
